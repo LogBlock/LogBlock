@@ -282,7 +282,11 @@ public class LoggingUtil {
                     }
                     break;
                 }
-                consumer.queueBlockBreak(actor, dripStoneBlock.getState());
+                if (typeBelow == Material.ICICLE) {
+                    consumer.queueIcicleFall(actor, dripStoneBlock.getState());
+                } else {
+                    consumer.queueBlockBreak(actor, dripStoneBlock.getState());
+                }
                 dripStoneBlock = dripStoneBlock.getRelative(BlockFace.DOWN);
             }
         }

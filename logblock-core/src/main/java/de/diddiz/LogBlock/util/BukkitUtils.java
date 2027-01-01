@@ -227,6 +227,7 @@ public class BukkitUtils {
         singleBlockPlants.add(Material.FLOWERING_AZALEA);
         singleBlockPlants.add(Material.PINK_PETALS);
         singleBlockPlants.add(Material.PITCHER_CROP);
+        singleBlockPlants.add(Material.RED_SHRUB);
 
         doublePlants = new HashSet<>();
         doublePlants.addAll(tallFlowers);
@@ -250,6 +251,8 @@ public class BukkitUtils {
         relativeBreakable.add(Material.SMALL_AMETHYST_BUD);
         relativeBreakable.add(Material.MEDIUM_AMETHYST_BUD);
         relativeBreakable.add(Material.LARGE_AMETHYST_BUD);
+        relativeBreakable.add(Material.ICE_CRYSTAL);
+        relativeBreakable.add(Material.SHELF_MUSHROOM);
 
         // Blocks that break when they are on top of a block
         relativeTopBreakable = new HashSet<>();
@@ -316,6 +319,7 @@ public class BukkitUtils {
         fallingEntityKillers.add(Material.COMPARATOR);
         fallingEntityKillers.add(Material.DAYLIGHT_DETECTOR);
         fallingEntityKillers.remove(Material.SHORT_GRASS);
+        fallingEntityKillers.remove(Material.RED_SHRUB);
         fallingEntityKillers.remove(Material.NETHER_SPROUTS);
 
         // Container Blocks
@@ -375,6 +379,8 @@ public class BukkitUtils {
         nonFluidProofBlocks.add(Material.REPEATER);
         nonFluidProofBlocks.add(Material.COMPARATOR);
         nonFluidProofBlocks.add(Material.DAYLIGHT_DETECTOR);
+        nonFluidProofBlocks.add(Material.SHELF_MUSHROOM);
+        nonFluidProofBlocks.add(Material.STRAW_BED);
 
         alwaysWaterlogged = Set.of(Material.SEAGRASS,
                 Material.TALL_SEAGRASS,

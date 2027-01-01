@@ -9,9 +9,11 @@ import de.diddiz.LogBlock.util.BukkitUtils;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Waterlogged;
+import org.bukkit.block.data.type.Bed;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.BlockFormEvent;
@@ -50,14 +52,14 @@ public class FluidFlowLogging extends LoggingListener {
                 Levelled levelledFrom = (Levelled) blockDataFrom;
                 if (canFlow) {
                     if (isSurroundedByWater(to) && levelledFrom.getLevel() <= 2) {
-                        consumer.queueBlockReplace(new Actor("LavaFlow", source), to.getState(), Material.COBBLESTONE.createBlockData());
+                        logFluidReplacement(new Actor("LavaFlow", source), to, Material.COBBLESTONE.createBlockData());
                     } else {
                         Levelled newBlock = (Levelled) blockDataFrom.clone();
                         newBlock.setLevel(down ? 1 : Math.min(levelledFrom.getLevel() + 1, levelledFrom.getMaximumLevel()));
                         if (BukkitUtils.isEmpty(typeTo)) {
                             consumer.queueBlockPlace(new Actor("LavaFlow", source), to.getLocation(), newBlock);
                         } else {
-                            consumer.queueBlockReplace(new Actor("LavaFlow", source), to.getState(), newBlock);
+                            logFluidReplacement(new Actor("LavaFlow", source), to, newBlock);
                         }
                     }
                 } else if (typeTo == Material.WATER) {
@@ -74,7 +76,7 @@ public class FluidFlowLogging extends LoggingListener {
                 if (BukkitUtils.isEmpty(typeTo)) {
                     consumer.queueBlockPlace(new Actor("WaterFlow", source), to.getLocation(), newBlock);
                 } else if (BukkitUtils.isNonFluidProofBlock(typeTo)) {
-                    consumer.queueBlockReplace(new Actor("WaterFlow", source), to.getState(), newBlock);
+                    logFluidReplacement(new Actor("WaterFlow", source), to, newBlock);
                 } else if (typeTo == Material.LAVA) {
                     int toLevel = ((Levelled) to.getBlockData()).getLevel();
                     if (toLevel == 0) {
@@ -114,6 +116,19 @@ public class FluidFlowLogging extends LoggingListener {
                 consumer.queueBlockReplace(new Actor("WaterFlow"), event.getBlock().getBlockData(), event.getNewState());
             }
         }
+    }
+
+    private void logFluidReplacement(Actor actor, Block target, BlockData replacement) {
+        BlockState before = target.getState();
+        if (before.getType() == Material.STRAW_BED && before.getBlockData() instanceof Bed bed) {
+            BlockFace direction = bed.getPart() == Bed.Part.HEAD ? bed.getFacing().getOppositeFace() : bed.getFacing();
+            BlockState otherHalf = target.getRelative(direction).getState();
+            if (otherHalf.getType() == before.getType() && otherHalf.getBlockData() instanceof Bed otherBed
+                    && otherBed.getPart() != bed.getPart() && otherBed.getFacing() == bed.getFacing()) {
+                consumer.queueBlockBreak(actor, otherHalf);
+            }
+        }
+        consumer.queueBlockReplace(actor, before, replacement);
     }
 
     private static boolean isSurroundedByWater(Block block) {

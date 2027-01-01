@@ -1,6 +1,7 @@
 package de.diddiz.LogBlock.util;
 
 import org.bukkit.Material;
+import org.bukkit.Tag;
 
 /** Materials whose vertical segments share the existing dripstone logging rules. */
 public final class SpeleothemUtils {
@@ -8,6 +9,6 @@ public final class SpeleothemUtils {
     }
 
     public static boolean isSpeleothem(Material material) {
-        return material == Material.POINTED_DRIPSTONE || material == Material.SULFUR_SPIKE;
+        return Tag.SPELEOTHEMS.isTagged(material);
     }
 }

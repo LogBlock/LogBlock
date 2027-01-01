@@ -5,6 +5,7 @@ import de.diddiz.LogBlock.LogBlock;
 import de.diddiz.LogBlock.Logging;
 import org.bukkit.Material;
 import org.bukkit.entity.Enderman;
+import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Sheep;
 import org.bukkit.entity.Wither;
@@ -24,6 +25,11 @@ public class EntityChangeBlockLogging extends LoggingListener {
         Material oldType = event.getBlock().getType();
         if ((oldType == Material.REDSTONE_ORE || oldType == Material.DEEPSLATE_REDSTONE_ORE) && event.getBlockData().getMaterial() == oldType) {
             return; // ignore redstone ore activation by stepping on it
+        }
+        if (oldType == Material.ICICLE && event.getEntity() instanceof FallingBlock
+                && (event.getTo().isAir() || event.getTo() == Material.WATER)
+                && consumer.consumeIcicleFall(event.getBlock().getState())) {
+            return;
         }
         if (event.getEntity() instanceof Wither) {
             if (isLogging(event.getBlock().getWorld(), Logging.WITHER)) {

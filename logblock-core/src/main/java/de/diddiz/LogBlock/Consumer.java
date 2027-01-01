@@ -65,6 +65,7 @@ public class Consumer extends Thread {
     private final Map<Actor, Integer> playerIds = new HashMap<>();
     private final Map<Actor, Integer> uncommitedPlayerIds = new HashMap<>();
     private final Map<World, Map<UUID, Long>> uncommitedEntityIds = new HashMap<>();
+    private final Map<Location, BlockState> predictedIcicleFalls = new HashMap<>();
 
     private long addEntryCounter;
     private long nextWarnCounter;
@@ -108,6 +109,23 @@ public class Consumer extends Thread {
      */
     public void queueBlockBreak(Actor actor, BlockState before) {
         queueBlock(actor, new Location(before.getWorld(), before.getX(), before.getY(), before.getZ()), before.getBlockData(), null, BlockStateCodecs.serialize(before), null, null);
+    }
+
+    public void queueIcicleFall(Actor actor, BlockState before) {
+        // Record this before the support so rollback restores the support first.
+        queueBlockBreak(actor, before);
+        Location location = before.getLocation();
+        predictedIcicleFalls.put(location, before);
+        Bukkit.getScheduler().runTaskLater(logblock, () -> {
+            if (predictedIcicleFalls.get(location) == before) {
+                predictedIcicleFalls.remove(location);
+            }
+        }, 3L);
+    }
+
+    public boolean consumeIcicleFall(BlockState before) {
+        BlockState predicted = predictedIcicleFalls.remove(before.getLocation());
+        return predicted != null && predicted.getBlockData().equals(before.getBlockData());
     }
 
     /**

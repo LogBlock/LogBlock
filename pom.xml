@@ -10,8 +10,8 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <build.number>${buildNumber}</build.number>
-        <spigot.api.version>26.3-R0.1-20261004.024323-9</spigot.api.version>
-        <paper.api.version>26.3.build.157-beta</paper.api.version>
+        <spigot.api.version>26.4.1-R0.1-20261228.025948-4</spigot.api.version>
+        <paper.api.version>26.4.1.build.94-beta</paper.api.version>
         <asm.version>9.10.1</asm.version>
         <maven.api.version>3.9.16</maven.api.version>
     </properties>
