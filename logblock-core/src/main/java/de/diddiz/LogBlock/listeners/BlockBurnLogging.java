@@ -1,6 +1,7 @@
 package de.diddiz.LogBlock.listeners;
 
 import de.diddiz.LogBlock.Actor;
+import de.diddiz.LogBlock.ChangeCause;
 import de.diddiz.LogBlock.LogBlock;
 import de.diddiz.LogBlock.Logging;
 import de.diddiz.LogBlock.config.Config;
@@ -29,14 +30,14 @@ public class BlockBurnLogging extends LoggingListener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBurn(BlockBurnEvent event) {
         if (isLogging(event.getBlock().getWorld(), Logging.FIRE)) {
-            smartLogBlockReplace(consumer, new Actor("Fire", Config.logFireSpreadAsPlayerWhoCreatedIt ? event.getIgnitingBlock() : null), event.getBlock(), Material.FIRE.createBlockData());
-            smartLogFallables(consumer, new Actor("Fire", Config.logFireSpreadAsPlayerWhoCreatedIt ? event.getIgnitingBlock() : null), event.getBlock());
+            smartLogBlockReplace(consumer, new Actor("Fire", Config.logFireSpreadAsPlayerWhoCreatedIt ? event.getIgnitingBlock() : null).withCause(ChangeCause.FIRE), event.getBlock(), Material.FIRE.createBlockData());
+            smartLogFallables(consumer, new Actor("Fire", Config.logFireSpreadAsPlayerWhoCreatedIt ? event.getIgnitingBlock() : null).withCause(ChangeCause.FIRE), event.getBlock());
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockIgnite(BlockIgniteEvent event) {
-        Actor actor = new Actor("Fire", Config.logFireSpreadAsPlayerWhoCreatedIt ? event.getIgnitingBlock() : null);
+        Actor actor = new Actor("Fire", Config.logFireSpreadAsPlayerWhoCreatedIt ? event.getIgnitingBlock() : null).withCause(ChangeCause.FIRE);
         if (event.getCause() == IgniteCause.FLINT_AND_STEEL) {
             if (event.getIgnitingEntity() != null) {
                 return; // handled in block place

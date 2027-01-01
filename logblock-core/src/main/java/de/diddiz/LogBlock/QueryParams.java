@@ -17,6 +17,7 @@ import org.bukkit.entity.Player;
 
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static de.diddiz.LogBlock.Session.getSession;
 import static de.diddiz.LogBlock.config.Config.*;
@@ -32,6 +33,7 @@ public final class QueryParams implements Cloneable {
         keywords.put("sel", 0);
         keywords.put("block", 1);
         keywords.put("type", 1);
+        keywords.put("cause", 1);
         keywords.put("sum", 1);
         keywords.put("destroyed", 0);
         keywords.put("created", 0);
@@ -68,7 +70,8 @@ public final class QueryParams implements Cloneable {
     public List<String> players = new ArrayList<>();
     public List<String> killers = new ArrayList<>();
     public List<String> victims = new ArrayList<>();
-    public boolean excludePlayersMode = false, excludeKillersMode = false, excludeVictimsMode = false, excludeBlocksEntitiesMode = false, prepareToolQuery = false, silent = false, noForcedLimit = false;
+    public List<String> causes = new ArrayList<>();
+    public boolean excludePlayersMode = false, excludeKillersMode = false, excludeVictimsMode = false, excludeCausesMode = false, excludeBlocksEntitiesMode = false, prepareToolQuery = false, silent = false, noForcedLimit = false;
     public boolean forceReplace = false, noCache = false;
     public CuboidRegion sel = null;
     public SummarizationMode sum = SummarizationMode.NONE;
@@ -77,7 +80,7 @@ public final class QueryParams implements Cloneable {
     public List<EntityType> entityTypes = new ArrayList<>();
     public World world = null;
     public String match = null;
-    public boolean needCount = false, needId = false, needDate = false, needType = false, needData = false, needPlayerId = false, needPlayer = false, needCoords = false, needChestAccess = false, needMessage = false, needKiller = false, needVictim = false, needWeapon = false;
+    public boolean needCount = false, needId = false, needDate = false, needType = false, needData = false, needPlayerId = false, needPlayer = false, needCoords = false, needChestAccess = false, needMessage = false, needKiller = false, needVictim = false, needWeapon = false, needCause = false;
     private final LogBlock logblock;
 
     public QueryParams(LogBlock logblock) {
@@ -149,6 +152,7 @@ public final class QueryParams implements Cloneable {
         if (!needCount && needData) {
             from += "LEFT JOIN `" + getTable() + "-state` USING (id) ";
         }
+        from += getCauseJoin();
         if (needChestAccess)
         // If BlockChangeType is CHESTACCESS, we can use more efficient query
         {
@@ -264,6 +268,9 @@ public final class QueryParams implements Cloneable {
             if (needCoords) {
                 select += "x, y, z, ";
             }
+            if (selectsCause()) {
+                select += "`" + getTable() + "-cause`.cause, ";
+            }
             if (bct != BlockChangeType.ENTITIES && bct != BlockChangeType.ENTITIES_CREATED && bct != BlockChangeType.ENTITIES_KILLED) {
                 if (needData) {
                     select += "replacedState, typeState, ";
@@ -308,12 +315,44 @@ public final class QueryParams implements Cloneable {
             }
         }
         if (sum == SummarizationMode.TYPES) {
-            return "SELECT type, SUM(created) AS created, SUM(destroyed) AS destroyed FROM ((SELECT type, count(*) AS created, 0 AS destroyed FROM `" + getTable() + "-blocks` INNER JOIN `lb-players` USING (playerid) " + getWhere(BlockChangeType.CREATED) + "GROUP BY type) UNION (SELECT replaced AS type, 0 AS created, count(*) AS destroyed FROM `" + getTable() + "-blocks` INNER JOIN `lb-players` USING (playerid) " + getWhere(BlockChangeType.DESTROYED)
+            return "SELECT type, SUM(created) AS created, SUM(destroyed) AS destroyed FROM ((SELECT type, count(*) AS created, 0 AS destroyed FROM `" + getTable() + "-blocks` INNER JOIN `lb-players` USING (playerid) " + getCauseJoin() + getWhere(BlockChangeType.CREATED) + "GROUP BY type) UNION (SELECT replaced AS type, 0 AS created, count(*) AS destroyed FROM `" + getTable() + "-blocks` INNER JOIN `lb-players` USING (playerid) " + getCauseJoin() + getWhere(BlockChangeType.DESTROYED)
                     + "GROUP BY replaced)) AS t GROUP BY type ORDER BY SUM(created) + SUM(destroyed) " + order + " " + getLimit();
         } else {
-            return "SELECT playername, UUID, SUM(created) AS created, SUM(destroyed) AS destroyed FROM ((SELECT playerid, count(*) AS created, 0 AS destroyed FROM `" + getTable() + "-blocks` " + getWhere(BlockChangeType.CREATED) + "GROUP BY playerid) UNION (SELECT playerid, 0 AS created, count(*) AS destroyed FROM `" + getTable() + "-blocks` " + getWhere(BlockChangeType.DESTROYED)
+            return "SELECT playername, UUID, SUM(created) AS created, SUM(destroyed) AS destroyed FROM ((SELECT playerid, count(*) AS created, 0 AS destroyed FROM `" + getTable() + "-blocks` " + getCauseJoin() + getWhere(BlockChangeType.CREATED) + "GROUP BY playerid) UNION (SELECT playerid, 0 AS created, count(*) AS destroyed FROM `" + getTable() + "-blocks` " + getCauseJoin() + getWhere(BlockChangeType.DESTROYED)
                     + "GROUP BY playerid)) AS t INNER JOIN `lb-players` USING (playerid) GROUP BY playerid ORDER BY SUM(created) + SUM(destroyed) " + order + " " + getLimit();
         }
+    }
+
+    boolean selectsCause() {
+        return needCause && isBlockQuery();
+    }
+
+    /**
+     * Only changes with a cause have a row in this table
+     */
+    private String getCauseJoin() {
+        return isBlockQuery() && (!needCount && needCause || !causes.isEmpty()) ? "LEFT JOIN `" + getTable() + "-cause` USING (id) " : "";
+    }
+
+    private boolean isBlockQuery() {
+        return switch (bct) {
+            case ALL, BOTH, CREATED, DESTROYED, CHESTACCESS -> true;
+            default -> false;
+        };
+    }
+
+    static String getCauseCondition(String table, List<String> causes, boolean exclude) {
+        final Set<Integer> ids = new TreeSet<>();
+        for (final String cause : causes) {
+            ids.addAll(ChangeCause.findIds(cause));
+        }
+        if (ids.isEmpty()) {
+            // must never match everything, this is also used by rollback and clearlog
+            return exclude ? "" : "1 = 0 AND ";
+        }
+        final String column = "`" + table + "-cause`.cause";
+        final String list = "IN (" + ids.stream().map(String::valueOf).collect(Collectors.joining(", ")) + ")";
+        return exclude ? "(" + column + " IS NULL OR " + column + " NOT " + list + ") AND " : column + " " + list + " AND ";
     }
 
     public String getTable() {
@@ -379,6 +418,9 @@ public final class QueryParams implements Cloneable {
             title.append(excludePlayersMode ? "without" : "from").append(" many players ");
         } else if (!players.isEmpty()) {
             title.append(excludePlayersMode ? "without" : "from").append(" player").append(players.size() != 1 ? "s" : "").append(" ").append(listing(players.toArray(new String[players.size()]), ", ", " and ")).append(" ");
+        }
+        if (!causes.isEmpty()) {
+            title.append(excludeCausesMode ? "not caused by " : "caused by ").append(listing(causes.toArray(new String[causes.size()]), ", ", " and ")).append(" ");
         }
         if (match != null && match.length() > 0) {
             title.append("matching '").append(match).append("' ");
@@ -624,6 +666,9 @@ public final class QueryParams implements Cloneable {
                 }
             }
         }
+        if (!causes.isEmpty() && isBlockQuery()) {
+            where.append(getCauseCondition(getTable(), causes, excludeCausesMode));
+        }
         if (since > 0) {
             where.append("date > date_sub(now(), INTERVAL ").append(since).append(" MINUTE) AND ");
         }
@@ -817,6 +862,19 @@ public final class QueryParams implements Cloneable {
                         types.add(mat);
                     }
                 }
+            } else if (param.equals("cause")) {
+                if (values.length < 1) {
+                    throw new IllegalArgumentException("No or wrong count of arguments for '" + param + "'");
+                }
+                for (String cause : values) {
+                    if (cause.startsWith("!")) {
+                        excludeCausesMode = true;
+                        cause = cause.substring(1);
+                    }
+                    if (!cause.isEmpty()) {
+                        causes.add(cause.toLowerCase());
+                    }
+                }
             } else if (param.equals("area")) {
                 if (player == null && !prepareToolQuery && loc == null) {
                     throw new IllegalArgumentException("You have to be a player to use area, or specify a location first");
@@ -975,6 +1033,18 @@ public final class QueryParams implements Cloneable {
                 throw new IllegalArgumentException("This world ('" + world.getName() + "') isn't logged");
             }
         }
+        if (!causes.isEmpty()) {
+            if (!isBlockQuery()) {
+                throw new IllegalArgumentException("Causes are only logged for block changes");
+            }
+            if (!prepareToolQuery) {
+                for (final String cause : causes) {
+                    if (ChangeCause.findIds(cause).isEmpty()) {
+                        throw new IllegalArgumentException("No cause matching: '" + cause + "'");
+                    }
+                }
+            }
+        }
         if (bct == BlockChangeType.CHAT) {
             if (!(isLogging(Logging.CHAT) || isLogging(Logging.PLAYER_COMMANDS) || isLogging(Logging.CONSOLE_COMMANDS) || isLogging(Logging.COMMANDBLOCK_COMMANDS))) {
                 throw new IllegalArgumentException("Chat is not logged");
@@ -1009,6 +1079,7 @@ public final class QueryParams implements Cloneable {
             params.players = new ArrayList<>(players);
             params.killers = new ArrayList<>(killers);
             params.victims = new ArrayList<>(victims);
+            params.causes = new ArrayList<>(causes);
             params.types = new ArrayList<>(types);
             params.typeTags = new ArrayList<>(typeTags);
             params.entityTypes = new ArrayList<>(entityTypes);
@@ -1095,6 +1166,8 @@ public final class QueryParams implements Cloneable {
         players.addAll(p.players);
         killers.addAll(p.killers);
         victims.addAll(p.victims);
+        causes.addAll(p.causes);
+        excludeCausesMode = p.excludeCausesMode;
         excludePlayersMode = p.excludePlayersMode;
         types.addAll(p.types);
         typeTags.addAll(p.typeTags);

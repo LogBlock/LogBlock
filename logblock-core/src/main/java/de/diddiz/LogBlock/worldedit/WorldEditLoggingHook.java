@@ -11,6 +11,7 @@ import com.sk89q.worldedit.extent.Extent;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.util.eventbus.Subscribe;
 import com.sk89q.worldedit.world.block.BlockStateHolder;
+import de.diddiz.LogBlock.ChangeCause;
 import de.diddiz.LogBlock.LogBlock;
 import de.diddiz.LogBlock.Logging;
 import de.diddiz.LogBlock.config.Config;
@@ -54,7 +55,7 @@ public class WorldEditLoggingHook {
                 if (actor == null) {
                     return;
                 }
-                final de.diddiz.LogBlock.Actor lbActor = AtoA(actor);
+                final de.diddiz.LogBlock.Actor lbActor = AtoA(actor).withCause(ChangeCause.WORLDEDIT);
 
                 // Check to ensure the world should be logged
                 final World world;

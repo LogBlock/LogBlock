@@ -124,6 +124,7 @@ public class CommandsHandler implements CommandExecutor {
                     sender.sendMessage(ChatColor.GOLD + "Use doublequotes to escape a keyword: world \"world\"");
                     sender.sendMessage(ChatColor.GOLD + "player [name1] <name2> <name3> " + ChatColor.WHITE + "-- List of players");
                     sender.sendMessage(ChatColor.GOLD + "block [type1] <type2> <type3> " + ChatColor.WHITE + "-- List of block types");
+                    sender.sendMessage(ChatColor.GOLD + "cause [cause1] <cause2> <cause3> " + ChatColor.WHITE + "-- List of causes, like tnt, creeper or worldedit");
                     sender.sendMessage(ChatColor.GOLD + "created, destroyed " + ChatColor.WHITE + "-- Show only created/destroyed blocks");
                     sender.sendMessage(ChatColor.GOLD + "chestaccess " + ChatColor.WHITE + "-- Show only chest accesses");
                     sender.sendMessage(ChatColor.GOLD + "entities [type1] <type2> <type3> " + ChatColor.WHITE + "-- List of entity types; can not be combined with blocks");
@@ -530,6 +531,7 @@ public class CommandsHandler implements CommandExecutor {
                     params.needType = true;
                     params.needData = true;
                     params.needPlayer = true;
+                    params.needCause = true;
                     if (params.bct == BlockChangeType.CHESTACCESS || params.bct == BlockChangeType.ALL) {
                         params.needChestAccess = true;
                     }
@@ -611,6 +613,7 @@ public class CommandsHandler implements CommandExecutor {
                     params.needType = true;
                     params.needData = true;
                     params.needPlayer = true;
+                    params.needCause = true;
                     if (params.bct == BlockChangeType.CHESTACCESS || params.bct == BlockChangeType.ALL) {
                         params.needChestAccess = true;
                     }
@@ -935,8 +938,9 @@ public class CommandsHandler implements CommandExecutor {
                     params.needCoords = true;
                     params.needData = true;
                     params.needChestAccess = true;
+                    params.needCause = true;
                     tableBase = params.getTable();
-                    deleteFromTables = "`" + tableBase + "-blocks`, `" + tableBase + "-state`, `" + tableBase + "-chestdata` ";
+                    deleteFromTables = "`" + tableBase + "-blocks`, `" + tableBase + "-state`, `" + tableBase + "-chestdata`, `" + tableBase + "-cause` ";
                     tableName = tableBase + "-blocks";
                 }
                 final File dumpFolder = new File(logblock.getDataFolder(), "dump");
@@ -1013,6 +1017,11 @@ public class CommandsHandler implements CommandExecutor {
                                         sb.append(rs.getInt("itemremove")).append(", ");
                                         sb.append(rs.getInt("itemtype"));
                                         sb.append(");\n");
+                                    }
+                                    int cause = rs.getInt("cause");
+                                    if (cause > 0) {
+                                        sb.append("INSERT INTO `").append(tableBase).append("-cause` (`id`, `cause`) VALUES (");
+                                        sb.append(rs.getLong("id")).append(", ").append(cause).append(");\n");
                                     }
                                 }
                                 writer.write(sb.toString());

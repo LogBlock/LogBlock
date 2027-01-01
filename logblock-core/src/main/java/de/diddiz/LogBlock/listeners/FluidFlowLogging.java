@@ -1,6 +1,7 @@
 package de.diddiz.LogBlock.listeners;
 
 import de.diddiz.LogBlock.Actor;
+import de.diddiz.LogBlock.ChangeCause;
 import de.diddiz.LogBlock.LogBlock;
 import de.diddiz.LogBlock.Logging;
 import de.diddiz.LogBlock.config.Config;
@@ -52,21 +53,21 @@ public class FluidFlowLogging extends LoggingListener {
                 Levelled levelledFrom = (Levelled) blockDataFrom;
                 if (canFlow) {
                     if (isSurroundedByWater(to) && levelledFrom.getLevel() <= 2) {
-                        logFluidReplacement(new Actor("LavaFlow", source), to, Material.COBBLESTONE.createBlockData());
+                        logFluidReplacement(new Actor("LavaFlow", source).withCause(ChangeCause.LAVA_FLOW), to, Material.COBBLESTONE.createBlockData());
                     } else {
                         Levelled newBlock = (Levelled) blockDataFrom.clone();
                         newBlock.setLevel(down ? 1 : Math.min(levelledFrom.getLevel() + 1, levelledFrom.getMaximumLevel()));
                         if (BukkitUtils.isEmpty(typeTo)) {
-                            consumer.queueBlockPlace(new Actor("LavaFlow", source), to.getLocation(), newBlock);
+                            consumer.queueBlockPlace(new Actor("LavaFlow", source).withCause(ChangeCause.LAVA_FLOW), to.getLocation(), newBlock);
                         } else {
-                            logFluidReplacement(new Actor("LavaFlow", source), to, newBlock);
+                            logFluidReplacement(new Actor("LavaFlow", source).withCause(ChangeCause.LAVA_FLOW), to, newBlock);
                         }
                     }
                 } else if (typeTo == Material.WATER) {
                     if (down) {
-                        consumer.queueBlockReplace(new Actor("LavaFlow", source), to.getState(), Material.STONE.createBlockData());
+                        consumer.queueBlockReplace(new Actor("LavaFlow", source).withCause(ChangeCause.LAVA_FLOW), to.getState(), Material.STONE.createBlockData());
                     } else {
-                        consumer.queueBlockReplace(new Actor("LavaFlow", source), to.getState(), Material.COBBLESTONE.createBlockData());
+                        consumer.queueBlockReplace(new Actor("LavaFlow", source).withCause(ChangeCause.LAVA_FLOW), to.getState(), Material.COBBLESTONE.createBlockData());
                     }
                 }
             } else if ((typeFrom == Material.WATER) && wcfg.isLogging(Logging.WATERFLOW)) {
@@ -74,15 +75,15 @@ public class FluidFlowLogging extends LoggingListener {
                 Levelled newBlock = (Levelled) Material.WATER.createBlockData();
                 newBlock.setLevel(fromWaterlogged || down ? 1 : Math.min(levelledFrom.getLevel() + 1, levelledFrom.getMaximumLevel()));
                 if (BukkitUtils.isEmpty(typeTo)) {
-                    consumer.queueBlockPlace(new Actor("WaterFlow", source), to.getLocation(), newBlock);
+                    consumer.queueBlockPlace(new Actor("WaterFlow", source).withCause(ChangeCause.WATER_FLOW), to.getLocation(), newBlock);
                 } else if (BukkitUtils.isNonFluidProofBlock(typeTo)) {
-                    logFluidReplacement(new Actor("WaterFlow", source), to, newBlock);
+                    logFluidReplacement(new Actor("WaterFlow", source).withCause(ChangeCause.WATER_FLOW), to, newBlock);
                 } else if (typeTo == Material.LAVA) {
                     int toLevel = ((Levelled) to.getBlockData()).getLevel();
                     if (toLevel == 0) {
-                        consumer.queueBlockReplace(new Actor("WaterFlow", source), to.getState(), Material.OBSIDIAN.createBlockData());
+                        consumer.queueBlockReplace(new Actor("WaterFlow", source).withCause(ChangeCause.WATER_FLOW), to.getState(), Material.OBSIDIAN.createBlockData());
                     } else if (event.getFace() == BlockFace.DOWN) {
-                        consumer.queueBlockReplace(new Actor("WaterFlow", source), to.getState(), Material.STONE.createBlockData());
+                        consumer.queueBlockReplace(new Actor("WaterFlow", source).withCause(ChangeCause.WATER_FLOW), to.getState(), Material.STONE.createBlockData());
                     }
                 }
                 if (BukkitUtils.isEmpty(typeTo) || BukkitUtils.isNonFluidProofBlock(typeTo)) {
@@ -91,9 +92,9 @@ public class FluidFlowLogging extends LoggingListener {
                         if (lower.getType() == Material.LAVA) {
                             int toLevel = ((Levelled) lower.getBlockData()).getLevel();
                             if (toLevel == 0) {
-                                consumer.queueBlockReplace(new Actor("WaterFlow", source), lower.getState(), Material.OBSIDIAN.createBlockData());
+                                consumer.queueBlockReplace(new Actor("WaterFlow", source).withCause(ChangeCause.WATER_FLOW), lower.getState(), Material.OBSIDIAN.createBlockData());
                             } else if (event.getFace() == BlockFace.DOWN) {
-                                consumer.queueBlockReplace(new Actor("WaterFlow", source), lower.getState(), Material.STONE.createBlockData());
+                                consumer.queueBlockReplace(new Actor("WaterFlow", source).withCause(ChangeCause.WATER_FLOW), lower.getState(), Material.STONE.createBlockData());
                             }
                         }
                     }

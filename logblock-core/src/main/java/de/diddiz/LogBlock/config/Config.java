@@ -35,7 +35,7 @@ public class Config {
     public static int autoClearLogDelay;
     public static boolean dumpDeletedLog;
     public static boolean logBedExplosionsAsPlayerWhoTriggeredThese;
-    public static boolean logCreeperExplosionsAsPlayerWhoTriggeredThese, logPlayerInfo;
+    public static boolean logCreeperExplosionsAsPlayerWhoTriggeredThese, logTntExplosionsAsPlayerWhoTriggeredThese, logPlayerInfo;
     public static boolean logFireSpreadAsPlayerWhoCreatedIt;
     public static boolean logFluidFlowAsPlayerWhoTriggeredIt;
     public static LogKillsLevel logKillsLevel;
@@ -106,6 +106,7 @@ public class Config {
         def.put("clearlog.autoClearLogDelay", "6h");
         def.put("logging.logBedExplosionsAsPlayerWhoTriggeredThese", true);
         def.put("logging.logCreeperExplosionsAsPlayerWhoTriggeredThese", false);
+        def.put("logging.logTntExplosionsAsPlayerWhoTriggeredThese", false);
         def.put("logging.logFireSpreadAsPlayerWhoCreatedIt", true);
         def.put("logging.logFluidFlowAsPlayerWhoTriggeredIt", false);
         def.put("logging.logKillsLevel", "PLAYERS");
@@ -196,6 +197,7 @@ public class Config {
         autoClearLogDelay = parseTimeSpec(config.getString("clearlog.autoClearLogDelay").split(" "));
         logBedExplosionsAsPlayerWhoTriggeredThese = config.getBoolean("logging.logBedExplosionsAsPlayerWhoTriggeredThese", true);
         logCreeperExplosionsAsPlayerWhoTriggeredThese = config.getBoolean("logging.logCreeperExplosionsAsPlayerWhoTriggeredThese", false);
+        logTntExplosionsAsPlayerWhoTriggeredThese = config.getBoolean("logging.logTntExplosionsAsPlayerWhoTriggeredThese", false);
         logFireSpreadAsPlayerWhoCreatedIt = config.getBoolean("logging.logFireSpreadAsPlayerWhoCreatedIt", true);
         logFluidFlowAsPlayerWhoTriggeredIt = config.getBoolean("logging.logFluidFlowAsPlayerWhoTriggeredIt", false);
         logPlayerInfo = config.getBoolean("logging.logPlayerInfo", true);
