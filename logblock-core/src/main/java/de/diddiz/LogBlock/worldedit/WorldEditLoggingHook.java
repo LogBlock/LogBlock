@@ -91,7 +91,7 @@ public class WorldEditLoggingHook {
             public <B extends BlockStateHolder<B>> boolean setBlock(BlockVector3 position, B block) throws WorldEditException {
                 Location location = new Location(world, position.x(), position.y(), position.z());
                 BlockState before = location.getBlock().getState();
-                BlockData requested = blockData.computeIfAbsent(block.getAsString(), Bukkit::createBlockData);
+                BlockData requested = blockData.computeIfAbsent(block.toImmutableState().getAsString(), Bukkit::createBlockData);
                 boolean logChange = !before.getBlockData().equals(requested);
                 boolean changed = super.setBlock(position, block);
                 if (changed && logChange) {
