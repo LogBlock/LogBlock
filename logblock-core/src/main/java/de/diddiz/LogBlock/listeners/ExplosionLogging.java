@@ -1,6 +1,7 @@
 package de.diddiz.LogBlock.listeners;
 
 import de.diddiz.LogBlock.Actor;
+import de.diddiz.LogBlock.ChangeCause;
 import de.diddiz.LogBlock.LogBlock;
 import de.diddiz.LogBlock.Logging;
 import de.diddiz.LogBlock.config.Config;
@@ -57,32 +58,38 @@ public class ExplosionLogging extends LoggingListener {
                 if (!wcfg.isLogging(Logging.TNTEXPLOSION)) {
                     return;
                 }
-                actor = new Actor("TNT");
+                if (Config.logTntExplosionsAsPlayerWhoTriggeredThese && ((TNTPrimed) source).getSource() instanceof Player player) {
+                    actor = Actor.actorFromEntity(player).withCause(ChangeCause.TNT);
+                } else {
+                    actor = new Actor("TNT").withCause(ChangeCause.TNT);
+                }
             } else if (source instanceof ExplosiveMinecart) {
                 if (!wcfg.isLogging(Logging.TNTMINECARTEXPLOSION)) {
                     return;
                 }
-                actor = new Actor("TNTMinecart");
+                actor = new Actor("TNTMinecart").withCause(ChangeCause.TNT_MINECART);
             } else if (source instanceof Creeper) {
                 if (!wcfg.isLogging(Logging.CREEPEREXPLOSION)) {
                     return;
                 }
-                if (logCreeperExplosionsAsPlayerWhoTriggeredThese) {
-                    final Entity target = ((Creeper) source).getTarget();
-                    actor = target instanceof Player ? Actor.actorFromEntity(target) : new Actor("Creeper");
+                final Creeper creeper = (Creeper) source;
+                if (creeper.getIgniter() instanceof Player igniter) {
+                    actor = (logCreeperExplosionsAsPlayerWhoTriggeredThese ? Actor.actorFromEntity(igniter) : new Actor("Creeper")).withCause(ChangeCause.CREEPER_IGNITED);
+                } else if (logCreeperExplosionsAsPlayerWhoTriggeredThese && creeper.getTarget() instanceof Player target) {
+                    actor = Actor.actorFromEntity(target).withCause(ChangeCause.CREEPER_TARGETED);
                 } else {
-                    actor = new Actor("Creeper");
+                    actor = new Actor("Creeper").withCause(ChangeCause.CREEPER);
                 }
             } else if (source instanceof Wither) {
                 if (!wcfg.isLogging(Logging.WITHER)) {
                     return;
                 }
-                actor = Actor.actorFromEntity(source);
+                actor = Actor.actorFromEntity(source).withCause(ChangeCause.WITHER);
             } else if (source instanceof WitherSkull) {
                 if (!wcfg.isLogging(Logging.WITHER_SKULL)) {
                     return;
                 }
-                actor = Actor.actorFromEntity(source);
+                actor = Actor.actorFromEntity(source).withCause(ChangeCause.WITHER_SKULL);
             } else if (source instanceof Fireball) {
                 Fireball fireball = (Fireball) source;
                 ProjectileSource shooter = fireball.getShooter();
@@ -102,16 +109,17 @@ public class ExplosionLogging extends LoggingListener {
                     }
                     actor = Actor.actorFromProjectileSource(shooter);
                 }
+                actor = actor.withCause(ChangeCause.FIREBALL);
             } else if (source instanceof EnderDragon) {
                 if (!wcfg.isLogging(Logging.ENDERDRAGON)) {
                     return;
                 }
-                actor = Actor.actorFromEntity(source);
+                actor = Actor.actorFromEntity(source).withCause(ChangeCause.ENDER_DRAGON);
             } else if (source instanceof EnderCrystal) {
                 if (!wcfg.isLogging(Logging.ENDERCRYSTALEXPLOSION)) {
                     return;
                 }
-                actor = Actor.actorFromEntity(source);
+                actor = Actor.actorFromEntity(source).withCause(ChangeCause.END_CRYSTAL);
 
             } else {
                 if (!wcfg.isLogging(Logging.MISCEXPLOSION)) {
@@ -210,6 +218,7 @@ public class ExplosionLogging extends LoggingListener {
                     } else {
                         actor = new Actor("BedExplosion");
                     }
+                    actor = actor.withCause(ChangeCause.BED_EXPLOSION);
                 } else if (respawnAnchorCause != null) {
                     if (!wcfg.isLogging(Logging.RESPAWNANCHOREXPLOSION)) {
                         return;
@@ -219,6 +228,7 @@ public class ExplosionLogging extends LoggingListener {
                     } else {
                         actor = new Actor("RespawnAnchorExplosion");
                     }
+                    actor = actor.withCause(ChangeCause.RESPAWN_ANCHOR_EXPLOSION);
                 } else if (!wcfg.isLogging(Logging.MISCEXPLOSION)) {
                     return;
                 }

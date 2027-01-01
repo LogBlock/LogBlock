@@ -19,6 +19,7 @@ import de.diddiz.LogBlock.util.Utils;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.logging.Level;
+import de.diddiz.LogBlock.componentwrapper.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Note;
@@ -65,7 +66,7 @@ public class BlockChange implements LookupCacheElement {
         id = p.needId ? rs.getLong("id") : 0;
         date = p.needDate ? rs.getTimestamp("date").getTime() : 0;
         loc = p.needCoords ? new Location(p.world, rs.getInt("x"), rs.getInt("y"), rs.getInt("z")) : null;
-        actor = p.needPlayer ? new Actor(rs) : null;
+        actor = p.needPlayer ? new Actor(rs).withCause(p.selectsCause() ? ChangeCause.getName(rs.getInt("cause")) : null) : null;
         playerName = p.needPlayer ? rs.getString("playername") : null;
         replacedMaterial = p.needType ? rs.getInt("replaced") : 0;
         replacedData = p.needType ? rs.getInt("replacedData") : -1;
@@ -250,11 +251,30 @@ public class BlockChange implements LookupCacheElement {
             msg = msg.append(prettyMaterial(type));
             msg = msg.append(prettyState(typeDetails));
         }
+        final String cause = getCauseToShow(actor);
+        if (cause != null) {
+            msg = msg.append(createTextComponentWithColor(" (by " + cause + ")", ChatColor.GRAY));
+        }
         if (loc != null) {
             msg = msg.append(" at ");
             msg = msg.append(prettyLocation(loc, entry));
         }
         return msg;
+    }
+
+    static String getCauseToShow(Actor actor) {
+        if (actor == null || actor.getCause() == null) {
+            return null;
+        }
+        // "TNT destroyed stone (tnt)" would be redundant
+        if (actor.getCause().replace("_", "").equalsIgnoreCase(actor.getName().replaceAll("[ _]", ""))) {
+            return null;
+        }
+        return switch (actor.getCause()) {
+            case ChangeCause.CREEPER_IGNITED -> "ignited creeper";
+            case ChangeCause.CREEPER_TARGETED -> "chasing creeper"; // the creeper was after the player
+            default -> actor.getCause().replace('_', ' ');
+        };
     }
 
     public BlockData getBlockReplaced() {

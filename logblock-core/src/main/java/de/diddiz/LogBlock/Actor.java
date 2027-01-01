@@ -35,12 +35,14 @@ public class Actor {
     final String UUID;
     final Location blockLocation;
     final WeakReference<Entity> entity;
+    final String cause;
 
     public Actor(String name, String UUID) {
         this.name = name;
         this.UUID = UUID == null ? "unknown" : (UUID.length() > 36 ? UUID.substring(0, 36) : UUID);
         this.blockLocation = null;
         this.entity = null;
+        this.cause = null;
     }
 
     public Actor(String name, String UUID, Block block) {
@@ -48,6 +50,7 @@ public class Actor {
         this.UUID = UUID == null ? "unknown" : (UUID.length() > 36 ? UUID.substring(0, 36) : UUID);
         this.blockLocation = block == null ? null : block.getLocation();
         this.entity = null;
+        this.cause = null;
     }
 
     public Actor(String name, java.util.UUID UUID) {
@@ -55,6 +58,7 @@ public class Actor {
         this.UUID = UUID.toString();
         this.blockLocation = null;
         this.entity = null;
+        this.cause = null;
     }
 
     public Actor(String name, java.util.UUID UUID, Block block) {
@@ -62,6 +66,7 @@ public class Actor {
         this.UUID = UUID.toString();
         this.blockLocation = block == null ? null : block.getLocation();
         this.entity = null;
+        this.cause = null;
     }
 
     public Actor(String name, java.util.UUID UUID, Entity entity) {
@@ -69,6 +74,15 @@ public class Actor {
         this.UUID = UUID.toString();
         this.blockLocation = null;
         this.entity = entity == null ? null : new WeakReference<>(entity);
+        this.cause = null;
+    }
+
+    private Actor(Actor actor, String cause) {
+        this.name = actor.name;
+        this.UUID = actor.UUID;
+        this.blockLocation = actor.blockLocation;
+        this.entity = actor.entity;
+        this.cause = cause;
     }
 
     public Actor(String name) {
@@ -84,6 +98,7 @@ public class Actor {
         this.UUID = generateUUID(name);
         this.blockLocation = null;
         this.entity = entity == null ? null : new WeakReference<>(entity);
+        this.cause = null;
     }
 
     public Actor(ResultSet rs) throws SQLException {
@@ -100,6 +115,25 @@ public class Actor {
 
     public Location getBlockLocation() {
         return blockLocation;
+    }
+
+    /**
+     * What made the actor change a block, or null. See {@link #withCause(String)}
+     */
+    public String getCause() {
+        return cause;
+    }
+
+    /**
+     * Creates a copy of this actor with a cause that is logged with every block change, for example
+     * {@link ChangeCause#TNT} for a player who ignited TNT. The cause does not affect {@link #equals(Object)}.
+     *
+     * @param cause
+     *            One of the constants in {@link ChangeCause} or an own name like "myplugin:treefeller"
+     *            (at most 64 characters of a-z 0-9 _ : . -), or null for no cause
+     */
+    public Actor withCause(String cause) {
+        return new Actor(this, ChangeCause.checkName(cause));
     }
 
     /**

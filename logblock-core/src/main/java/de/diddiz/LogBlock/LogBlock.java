@@ -130,6 +130,7 @@ public class LogBlock extends JavaPlugin {
             MaterialConverter.initializeMaterials(getConnection());
             MaterialConverter.getOrAddMaterialId(Material.AIR); // AIR must be the first entry
             EntityTypeConverter.initializeEntityTypes(getConnection());
+            ChangeCause.initialize(getConnection());
             if (updater.update()) {
                 load(this);
             }

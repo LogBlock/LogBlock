@@ -30,6 +30,7 @@ public class WorldConfig extends LoggingEnabledMapping {
     public final String selectBlockActorIdStatementString;
     public final String insertBlockStateStatementString;
     public final String insertBlockChestDataStatementString;
+    public final String insertBlockCauseStatementString;
     public final String insertEntityStatementString;
     public final String updateEntityUUIDString;
 
@@ -78,6 +79,7 @@ public class WorldConfig extends LoggingEnabledMapping {
         selectBlockActorIdStatementString = "SELECT playerid FROM `" + table + "-blocks` WHERE x = ? AND y = ? AND z = ? ORDER BY date DESC LIMIT 1";
         insertBlockStateStatementString = "INSERT INTO `" + table + "-state` (replacedState, typeState, id) VALUES(?, ?, ?)";
         insertBlockChestDataStatementString = "INSERT INTO `" + table + "-chestdata` (item, itemremove, id, itemtype) values (?, ?, ?, ?)";
+        insertBlockCauseStatementString = "INSERT INTO `" + table + "-cause` (id, cause) VALUES (?, ?)";
         insertEntityStatementString = "INSERT INTO `" + table + "-entities` (date, playerid, entityid, entitytypeid, x, y, z, action, data) VALUES (FROM_UNIXTIME(?), ?, ?, ?, ?, ?, ?, ?, ?)";
         updateEntityUUIDString = "UPDATE `" + table + "-entityids` SET entityuuid = ? WHERE entityid = ?";
     }

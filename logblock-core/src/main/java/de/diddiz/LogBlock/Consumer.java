@@ -32,6 +32,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -732,7 +733,9 @@ public class Consumer extends Thread {
         int typeMaterialId = MaterialConverter.getOrAddMaterialId(typeAfter);
         int typeStateId = MaterialConverter.getOrAddBlockStateId(typeAfter);
 
-        addQueueLast(new BlockRow(loc, actor, replacedMaterialId, replacedStateId, Utils.serializeYamlConfiguration(stateBefore), typeMaterialId, typeStateId, Utils.serializeYamlConfiguration(stateAfter), ca));
+        int causeId = ChangeCause.getOrAddId(actor.getCause());
+
+        addQueueLast(new BlockRow(loc, actor, replacedMaterialId, replacedStateId, Utils.serializeYamlConfiguration(stateBefore), typeMaterialId, typeStateId, Utils.serializeYamlConfiguration(stateAfter), ca, causeId));
     }
 
     public void queueEntityModification(Actor actor, Entity entity, EntityChangeType changeType, YamlConfiguration data) {
@@ -811,10 +814,12 @@ public class Consumer extends Thread {
     private class BlockRow extends BlockChange implements Row {
         final String statementString;
         final String selectActorIdStatementString;
+        final int causeId;
 
-        public BlockRow(Location loc, Actor actor, int replaced, int replacedData, byte[] replacedState, int type, int typeData, byte[] typeState, ChestAccess ca) {
+        public BlockRow(Location loc, Actor actor, int replaced, int replacedData, byte[] replacedState, int type, int typeData, byte[] typeState, ChestAccess ca, int causeId) {
             super(System.currentTimeMillis() / 1000, loc, actor, replaced, replacedData, replacedState, type, typeData, typeState, ca);
 
+            this.causeId = causeId;
             statementString = getWorldConfig(loc.getWorld()).insertBlockStatementString;
             selectActorIdStatementString = getWorldConfig(loc.getWorld()).selectBlockActorIdStatementString;
         }
@@ -822,22 +827,25 @@ public class Consumer extends Thread {
         @Override
         public String[] getInserts() {
             final String table = getWorldConfig(loc.getWorld()).table;
-            final String[] inserts = new String[ca != null || replacedState != null || typeState != null ? 2 : 1];
+            final List<String> inserts = new ArrayList<>();
 
-            inserts[0] = "INSERT INTO `" + table + "-blocks` (date, playerid, replaced, replaceddata, type, typedata, x, y, z) VALUES (FROM_UNIXTIME(" + date + "), " + playerID(actor) + ", " + replacedMaterial + ", " + replacedData + ", " + typeMaterial + ", " + typeData + ", '" + loc.getBlockX()
-                    + "', " + safeY(loc) + ", '" + loc.getBlockZ() + "');";
+            inserts.add("INSERT INTO `" + table + "-blocks` (date, playerid, replaced, replaceddata, type, typedata, x, y, z) VALUES (FROM_UNIXTIME(" + date + "), " + playerID(actor) + ", " + replacedMaterial + ", " + replacedData + ", " + typeMaterial + ", " + typeData + ", '" + loc.getBlockX()
+                    + "', " + safeY(loc) + ", '" + loc.getBlockZ() + "');");
             if (replacedState != null || typeState != null) {
-                inserts[1] = "INSERT INTO `" + table + "-state` (replacedState, typeState, id) VALUES(" + Utils.mysqlPrepareBytesForInsertAllowNull(replacedState) + ", " + Utils.mysqlPrepareBytesForInsertAllowNull(typeState) + ", LAST_INSERT_ID());";
+                inserts.add("INSERT INTO `" + table + "-state` (replacedState, typeState, id) VALUES(" + Utils.mysqlPrepareBytesForInsertAllowNull(replacedState) + ", " + Utils.mysqlPrepareBytesForInsertAllowNull(typeState) + ", LAST_INSERT_ID());");
             } else if (ca != null) {
                 try {
-                    inserts[1] = "INSERT INTO `" + table + "-chestdata` (id, item, itemremove, itemtype) values (LAST_INSERT_ID(), '" + Utils.mysqlEscapeBytes(Utils.saveItemStack(ca.itemStack)) + "', " + (ca.remove ? 1 : 0) + ", " + ca.itemType + ");";
+                    inserts.add("INSERT INTO `" + table + "-chestdata` (id, item, itemremove, itemtype) values (LAST_INSERT_ID(), '" + Utils.mysqlEscapeBytes(Utils.saveItemStack(ca.itemStack)) + "', " + (ca.remove ? 1 : 0) + ", " + ca.itemType + ");");
                 } catch (Exception e) {
                     LogBlock.getInstance().getLogger().log(Level.SEVERE, "Could not serialize ItemStack " + e.getMessage(), e);
                     LogBlock.getInstance().getLogger().log(Level.SEVERE, "Problematic row: " + toString());
                     return new String[0];
                 }
             }
-            return inserts;
+            if (causeId > 0) {
+                inserts.add("INSERT INTO `" + table + "-cause` (id, cause) VALUES (LAST_INSERT_ID(), " + causeId + ");");
+            }
+            return inserts.toArray(new String[0]);
         }
 
         @Override
@@ -904,6 +912,12 @@ public class Consumer extends Thread {
                         ps.setInt(2, ca.remove ? 1 : 0);
                         ps.setLong(3, id);
                         ps.setInt(4, ca.itemType);
+                        batchHelper.addBatch(ps, null);
+                    }
+                    if (causeId > 0) {
+                        ps = batchHelper.getOrPrepareStatement(conn, getWorldConfig(loc.getWorld()).insertBlockCauseStatementString, Statement.NO_GENERATED_KEYS);
+                        ps.setLong(1, id);
+                        ps.setInt(2, causeId);
                         batchHelper.addBatch(ps, null);
                     }
                 }
